@@ -1,0 +1,20 @@
+# Ignoruoti viską
+*
+
+# Neignoruoti paties .gitignore
+!.gitignore
+!LICENSE
+!README.md 
+
+# Leisti tik konkrečius failus arba aplankus
+!sway/
+!sway/**
+!fuzzel/
+!fuzzel/**
+!waybar/
+!waybar/**
+!foot/
+!foot/**
+!binary/
+!binary/**
+

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+CACHE_FILE="$HOME/.cache/fuzzel-symbols.txt"
+FONT_DIR="$HOME/.local/share/fonts/Terminess"
+NF_JSON="$HOME/.config/fuzzel/nerd-glyphnames.json"
+EMOJI_TXT="/usr/share/unicode/emoji/emoji-test.txt"
+UNI_TXT="/usr/share/unicode/UnicodeData.txt"
+
+update_data() {
+    mkdir -p "$HOME/.cache" "$FONT_DIR" "$HOME/.config/fuzzel"
+
+    # 1. Atnaujinti Terminess Nerd Font
+    cd "$FONT_DIR"
+    if wget -qN "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Terminus.tar.xz"; then
+        tar -xf Terminus.tar.xz --wildcards "*.ttf" 2>/dev/null || true
+        fc-cache -f "$FONT_DIR"
+    fi
+
+    # 2. Parsiųsti Nerd Font glyphnames.json (be -N, nes naudojamas -O)
+    wget -q -O "$NF_JSON" "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/master/glyphnames.json"
+
+    # 3. Pergeneruoti simbolių kešą be dublikatų
+    {
+        # [emoji] iš emoji-test.txt (fully-qualified)
+        if [[ -f "$EMOJI_TXT" ]]; then
+            awk -F';|#' '/; fully-qualified/ {
+                sub(/^ +/, "", $3);
+                split($3, a, " ");
+                char = a[1];
+                sub(/^[^ ]+ +E[0-9.]+ +/, "", $3);
+                gsub(/^ +| +$/, "", $3);
+                print char " [emoji] " $3
+            }' "$EMOJI_TXT"
+        fi
+
+        # [uni] techniniai, rodyklių ir geometriniai simboliai (U+2100–U+27FF)
+        if [[ -f "$UNI_TXT" ]]; then
+            gawk -F';' '{
+                code = strtonum("0x" $1);
+                if (code >= 0x2100 && code <= 0x27FF && $2 !~ /^</) {
+                    printf "%c [uni] %s\n", code, tolower($2)
+                }
+            }' "$UNI_TXT"
+        fi
+
+        # [nf] Nerd Font ikonos iš glyphnames.json
+        if [[ -s "$NF_JSON" ]] && command -v jq >/dev/null 2>&1; then
+            jq -r 'to_entries[] | select(.key != "METADATA") | "\(.value.char) [nf] \(.key)"' "$NF_JSON"
+        fi
+    } | awk '!seen[$1]++' > "$CACHE_FILE"
+}
+
+if [[ "${1:-}" == "--update" ]]; then
+    update_data
+    exit 0
+fi
+
+# Jei kešo dar nėra – sugeneruoti prieš atidarant
+if [[ ! -s "$CACHE_FILE" ]]; then
+    update_data
+fi
+
+SELECTION=$(fuzzel --dmenu -i -p "Simbolis: " < "$CACHE_FILE" 2> /dev/null)
+
+if [[ -n "$SELECTION" ]]; then
+    SYMBOL=$(printf '%s' "$SELECTION" | awk '{print $1}')
+    #printf '%s' "$SYMBOL" | wl-copy
+    wtype "$SYMBOL"
+fi
+
