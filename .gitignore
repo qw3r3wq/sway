@@ -5,6 +5,7 @@
 !.gitignore
 !LICENSE
 !README.md 
+!MakeFile
 
 # Leisti tik konkrečius failus arba aplankus
 !sway/
