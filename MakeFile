@@ -1,0 +1,46 @@
+DOTFILES_DIR := $(CURDIR)
+BIN_DIR      := $(HOME)/.local/bin
+CONFIG_DIR   := $(HOME)/.config
+CONFIGS      := sway foot waybar fuzzel
+
+.PHONY: install uninstall
+
+install:
+	@mkdir -p $(BIN_DIR) $(CONFIG_DIR)
+	@echo "--- Diegiami vykdomieji failai (binaries) ---"
+	@for file in $(DOTFILES_DIR)/binary/*; do \
+		if [ -f "$$file" ]; then \
+			chmod +x "$$file"; \
+			ln -sfn "$$file" "$(BIN_DIR)/$$(basename "$$file")"; \
+			echo "Susietas: $(BIN_DIR)/$$(basename "$$file") -> $$file"; \
+		fi; \
+	done
+	@echo "--- Diegiami konfigūracijų aplankai ---"
+	@for dir in $(CONFIGS); do \
+		if [ -d "$(DOTFILES_DIR)/$$dir" ]; then \
+			if [ -d "$(CONFIG_DIR)/$$dir" ] && [ ! -L "$(CONFIG_DIR)/$$dir" ]; then \
+				mv "$(CONFIG_DIR)/$$dir" "$(CONFIG_DIR)/$${dir}.bak"; \
+				echo "Atsarginė kopija: $(CONFIG_DIR)/$${dir}.bak"; \
+			fi; \
+			ln -sfn "$(DOTFILES_DIR)/$$dir" "$(CONFIG_DIR)/$$dir"; \
+			echo "Susietas: $(CONFIG_DIR)/$$dir -> $(DOTFILES_DIR)/$$dir"; \
+		fi; \
+	done
+
+uninstall:
+	@echo "--- Šalinamos nuorodos ---"
+	@for file in $(DOTFILES_DIR)/binary/*; do \
+		target="$(BIN_DIR)/$$(basename "$$file")"; \
+		if [ -L "$$target" ]; then \
+			rm "$$target"; \
+			echo "Pašalinta: $$target"; \
+		fi; \
+	done
+	@for dir in $(CONFIGS); do \
+		target="$(CONFIG_DIR)/$$dir"; \
+		if [ -L "$$target" ]; then \
+			rm "$$target"; \
+			echo "Pašalinta: $$target"; \
+		fi; \
+	done
+
