@@ -82,6 +82,10 @@ input type:pointer {
 
 # Papildomas klaviatūros kalbos perjungimas
 bindsym $mod+Control+r input type:keyboard xkb_switch_layout next
+# Papildomas klaviatūros kalbos perjungimas
+#bindsym $mod+Control+Space input type:keyboard xkb_switch_layout next
+# bindsym $mod+alt+r input "type:keyboard" xkb_layout "us,lt,ua", input "type:keyboard" xkb_variant ",,phonetic"
+# bindsym $mod+Shift+alt+r input "type:keyboard" xkb_layout "us,lt", input "type:keyboard" xkb_variant ",""
 
 # ==============================================================================
 # Išvaizda ir spalvos (Zinc / Blue tema, deranti prie fuzzel ir waybar)
@@ -100,27 +104,27 @@ client.urgent           #ef4444  #ef4444  #ffffff  #ef4444      #ef4444
 #
 # Basics:
 #
-    # Start a terminal
-    bindsym $mod+Return exec $term
+# Start a terminal
+bindsym $mod+Return exec $term
 
-    # Kill focused window
-    bindsym $mod+Shift+q kill
+# Kill focused window
+bindsym $mod+Shift+q kill
 
-    # Start your launcher
-    bindsym $mod+d exec $menu
+# Start your launcher
+bindsym $mod+d exec $menu
 
-    # Drag floating windows by holding down $mod and left mouse button.
-    # Resize them with right mouse button + $mod.
-    # Despite the name, also works for non-floating windows.
-    # Change normal to inverse to use left mouse button for resizing and right
-    # mouse button for dragging.
-    floating_modifier $mod normal
+# Drag floating windows by holding down $mod and left mouse button.
+# Resize them with right mouse button + $mod.
+# Despite the name, also works for non-floating windows.
+# Change normal to inverse to use left mouse button for resizing and right
+# mouse button for dragging.
+floating_modifier $mod normal
 
-    # Reload the configuration file
-    bindsym $mod+Shift+c reload
+# Reload the configuration file
+bindsym $mod+Shift+c reload
 
-    # Exit sway (logs you out of your Wayland session)
-    bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit' -B 'Reboot me baby' 'systemctl reboot' -B 'Power Me Off!' 'systemctl poweroff'
+# Exit sway (logs you out of your Wayland session)
+bindsym $mod+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit' -B 'Reboot me baby' 'systemctl reboot' -B 'Power Me Off!' 'systemctl poweroff'
 
 bindsym $mod+Ctrl+e exec printf "Išjungti (Poweroff)\nPerkrauti (Reboot)\nAtsijungti (Logout)" | fuzzel --dmenu -p "Veiksmas: " -l 3 | xargs -I{} sh -c 'case "{}" in "Išjungti (Poweroff)") systemctl poweroff;; "Perkrauti (Reboot)") systemctl reboot;; "Atsijungti (Logout)") swaymsg exit;; esac'
 #
@@ -277,16 +281,20 @@ bindsym $mod+r mode "resize"
     # Special key to take a screenshot with grim
     bindsym Print exec grim
 
-# Papildomas klaviatūros kalbos perjungimas
-#bindsym $mod+Control+r input type:keyboard xkb_switch_layout next
-
 # Užraktas ir pranešimai (mako)
 bindsym $mod+l exec swaylock -f -c 000000
 bindsym $mod+z exec makoctl dismiss
 bindsym $mod+Shift+z exec makoctl dismiss --all
 
+# ==============================================================================
+# Kita
+# ==============================================================================
 # Simbolių ir Emoji paieška
 bindsym $mod+period exec ~/.local/bin/emoji-picker
+# Wallpaper
+bindsym $mod+Shift+d exec ~/.local/bin/wallpaper-change
+# Set title
+bindsym $mod+t exec swaymsg title_format "$(fuzzel --dmenu --prompt='Tab title: ' --lines=0)"
 
 #
 # Status Bar:
@@ -318,5 +326,6 @@ exec foot
 #exec /usr/bin/google-chrome-stable
 exec kioclient exec ~/.local/share/applications/google-chrome.desktop
 exec codium
+exec ~/.local/bin/emoji-picker --update > /dev/null
 
 include /etc/sway/config.d/*
