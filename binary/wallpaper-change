@@ -1,0 +1,85 @@
+#!/bin/sh
+
+#DIRS="$HOME/Pictures/wallpapers $HOME/Wallpapers /usr/share/backgrounds"
+#
+#FILES=$(find $DIRS -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | shuf -n 3)
+#[ -z "$FILES" ] && exit 0
+#
+#IMG1=$(printf "%s\n" "$FILES" | sed -n '1p')
+#IMG2=$(printf "%s\n" "$FILES" | sed -n '2p')
+#IMG3=$(printf "%s\n" "$FILES" | sed -n '3p')
+#[ -z "$IMG2" ] && IMG2="$IMG1"
+#[ -z "$IMG3" ] && IMG3="$IMG1"
+#
+#swaymsg \
+#    output '"Dell Inc. DELL P2423DE 6VT6W14"' bg "$IMG1" fill \; \
+#    output '"Dell Inc. DELL P2423DE 8LP6W14"' bg "$IMG2" fill \; \
+#    output eDP-1 bg "$IMG3" fill
+#
+
+#!/bin/sh
+
+DIRS="$HOME/Pictures/wallpapers $HOME/Wallpapers /usr/share/backgrounds"
+
+# Atrenkame paveikslėlius (be vienodų mėlynų sway šablonų ir iki 8192px dydžio)
+ALL_INFO=$(find $DIRS -type f ! -path '*/sway/*' \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) -exec file {} + 2>/dev/null)
+
+PARSED=$(printf "%s\n" "$ALL_INFO" | awk -F': ' '
+{
+    path = $1
+    info = substr($0, length(path) + 3)
+    w = 0; h = 0
+    while (match(info, /[0-9]+ ?x ?[0-9]+/)) {
+        dim = substr(info, RSTART, RLENGTH)
+        gsub(/ /, "", dim)
+        split(dim, a, "x")
+        w = a[1] + 0
+        h = a[2] + 0
+        info = substr(info, RSTART + RLENGTH)
+    }
+    if (w > 100 && h > 100 && w <= 8192 && h <= 8192) {
+        if (h > w) print "V|" path
+        else print "H|" path
+    }
+}')
+
+HORIZ_LIST=$(printf "%s\n" "$PARSED" | awk -F'|' '$1=="H"{print $2}' | shuf)
+VERT_LIST=$(printf "%s\n" "$PARSED" | awk -F'|' '$1=="V"{print $2}' | shuf)
+
+[ -z "$HORIZ_LIST" ] && [ -z "$VERT_LIST" ] && exit 0
+
+h_idx=1
+v_idx=1
+
+# Išsaugome aktyvių monitorių sąrašą
+OUTPUTS=$(swaymsg -t get_outputs -r | jq -r '.[] | select(.active == true) | "\(.rect.width) \(.rect.height) \(.name)"')
+
+# Dinamiškai suformuojame vieną bendrą swaybg komandą visiems ekranams
+set --
+while read -r W H OUT; do
+    [ -z "$OUT" ] && continue
+    IMG=""
+    if [ "$H" -gt "$W" ]; then
+        IMG=$(printf "%s\n" "$VERT_LIST" | sed -n "${v_idx}p")
+        [ -n "$IMG" ] && v_idx=$((v_idx + 1))
+        [ -z "$IMG" ] && IMG=$(printf "%s\n" "$HORIZ_LIST" | sed -n "1p")
+    else
+        IMG=$(printf "%s\n" "$HORIZ_LIST" | sed -n "${h_idx}p")
+        [ -n "$IMG" ] && h_idx=$((h_idx + 1))
+        [ -z "$IMG" ] && IMG=$(printf "%s\n" "$VERT_LIST" | sed -n "1p")
+    fi
+
+    if [ -n "$IMG" ]; then
+        set -- "$@" -o "$OUT" -i "$IMG" -m fill
+    fi
+done << EOT
+$OUTPUTS
+EOT
+
+[ "$#" -eq 0 ] && exit 0
+
+OLD_PIDS=$(pgrep -x swaybg)
+swaybg "$@" >/dev/null 2>&1 &
+sleep 0.5
+[ -n "$OLD_PIDS" ] && kill $OLD_PIDS 2>/dev/null
+
