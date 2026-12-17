@@ -285,6 +285,8 @@ bindsym $mod+r mode "resize"
 bindsym $mod+l exec swaylock -f -c 000000
 bindsym $mod+z exec makoctl dismiss
 bindsym $mod+Shift+z exec makoctl dismiss --all
+bindsym $mod+Shift+p exec grim -g "$(slurp)" - | wl-copy
+bindsym $mod+Ctrl+p exec mkdir -p ~/Pictures/screenshots && grim -g "$(slurp)" ~/Pictures/screenshots/screen-$(date +%Y-%m-%d_%H-%M-%S).png
 
 # ==============================================================================
 # Kita
